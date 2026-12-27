@@ -14,7 +14,7 @@ button{font:600 16px system-ui;padding:12px;border:0;border-radius:8px;backgroun
 <h2>Salvataggi</h2><div id="slots"></div>
 <div class="row"><button id="exp">Esporta su file</button><button id="imp">Importa file</button></div>
 <input type="file" id="file" accept=".json" hidden></main><script>
-const GIOCO='Eroe_tra_le_rovine_giardino_ottimizzato.html',NOMI=['Nessun progresso','Difesa in città','Elicottero','Volo verso la villa','Alla villa'];
+const GIOCO='Eroe_tra_le_rovine_alleati.html',NOMI=['Nessun progresso','Difesa in città','Elicottero','Volo verso la villa','Alla villa','Briefing Master Mold','Master Mold'];
 const $=id=>document.getElementById(id),get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){$('stato').textContent='Questo browser non permette di salvare.';return false}};
 const slot=i=>{try{return JSON.parse(get('erslot'+i))}catch(e){return null}},ck=()=>+get('erck')||0;
 function disegna(){$('stato').textContent='Partita in corso: '+NOMI[ck()];$('cont').disabled=!ck();const box=$('slots');box.textContent='';
@@ -26,11 +26,12 @@ carica.onclick=()=>{if(set('erck',s.ck))disegna()};box.append(d)}}
 let lista=[],scelto=get('ersel')||'';
 const db=new Promise((ok,no)=>{const r=indexedDB.open('cyclops',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>ok(r.result);r.onerror=no});
 const op=async(modo,f)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction('g',modo),r=f(t.objectStore('g'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=no})};
-function pieno(){const r=document.documentElement,f=r.requestFullscreen||r.webkitRequestFullscreen,gira=()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
+function pieno(){if(navigator.standalone||/iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)return;
+const r=document.documentElement,f=r.requestFullscreen||r.webkitRequestFullscreen,gira=()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 try{const q=f&&f.call(r);q&&q.then?q.then(gira,()=>{}):gira()}catch(e){}}
 async function avvia(h){pieno();await pronti;const f=lista.find(x=>x.name===scelto),w=document.createElement('iframe');
 w.allow='fullscreen; autoplay';w.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#000';w.onload=()=>w.contentWindow.focus();
-if(f){let t=await f.text();if(h)t=t.replace("location.hash=='#continua'",'true');w.srcdoc=t}else w.src=GIOCO+h;document.body.append(w)}
+if(f){let t=await f.text();if(h)t=t.replace("location.hash=='#continua'",'true');w.srcdoc=t}else w.src=GIOCO+h;scrollTo(0,0);document.body.style.overflow='hidden';document.body.append(w)}
 function giochi(){const box=$('giochi');box.textContent='';
 [null,...lista].forEach((f,i)=>{const n=f?f.name:'',d=document.createElement('div');d.className='slot';d.innerHTML='<span></span><button>Usa</button><button>Togli</button>';
 d.firstChild.textContent=f?'Cyclops caricato'+(lista.length>1?' '+i:''):'Cyclops';const[usa,via]=d.querySelectorAll('button');
@@ -45,6 +46,6 @@ $('cont').onclick=()=>avvia('#continua');
 let sicuro=false;$('nuova').onclick=()=>{if(ck()&&!sicuro){sicuro=true;$('nuova').textContent='Cancella la partita in corso e inizia';return}set('erck',0);avvia('')};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({erck:ck(),slots:[1,2,3].map(slot)})],{type:'application/json'}));a.download='salvataggi_cyclops.json';a.click()};
 $('imp').onclick=()=>$('file').click();
-$('file').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text()),valido=n=>Number.isInteger(n)&&n>=0&&n<5;if(!valido(j.erck))throw 0;set('erck',j.erck);j.slots.forEach((s,i)=>{if(s&&valido(s.ck))set('erslot'+(i+1),JSON.stringify(s))});disegna()}catch(x){$('stato').textContent='File non valido: scegli un salvataggio esportato da qui.'}e.target.value=''};
+$('file').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text()),valido=n=>Number.isInteger(n)&&n>=0&&n<7;if(!valido(j.erck))throw 0;set('erck',j.erck);j.slots.forEach((s,i)=>{if(s&&valido(s.ck))set('erslot'+(i+1),JSON.stringify(s))});disegna()}catch(x){$('stato').textContent='File non valido: scegli un salvataggio esportato da qui.'}e.target.value=''};
 addEventListener('pageshow',disegna);
 </script></body></html>
